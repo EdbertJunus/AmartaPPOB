@@ -1,0 +1,44 @@
+AMARTA KADO  |  KASIR PPOB
+Windows 10 / 11 x64  -  satu komputer, satu pengguna Windows
+
+1. Ekstrak semua isi ZIP. Buka folder AmartaPPOB, lalu klik dua kali
+   AmartaPPOB.exe. Biarkan folder _internal di samping aplikasi.
+   Excel, Python dan internet tidak diperlukan untuk mencatat transaksi.
+2. Buat kata sandi admin minimal 8 karakter dan simpan dengan aman.
+   Buka Pengaturan untuk mengatur alamat, layanan, metode dan biaya.
+   Untuk menonaktifkan biaya otomatis, isi 0. Pertahankan metode Cash.
+3. Isi nama kasir, layanan, deskripsi, modal Mitra, harga jual, biaya
+   per unit dan Qty. Harga rupiah bulat. Tombol X mengosongkan baris.
+   Untuk Cash isi Diterima. Untuk non-tunai, total dianggap dibayar penuh.
+   Aplikasi hanya mencatat. Proses layanan di Mitra dan konfirmasi dana
+   masuk secara terpisah sebelum menyimpan. Tidak terhubung ke iPos.
+4. Untuk cetak, pilih printer default dan ukuran kertas di Windows.
+   Pilih 57 atau 75 di Pengaturan untuk lebar teks. Centang Cetak setelah
+   simpan. Uji dulu panjang kertas, margin dan pemotong pada printer Anda.
+   Transaksi tersimpan sebelum cetak. Jika gagal, gunakan Cetak ulang.
+5. Riwayat & laporan > masukkan YYYY-MM-DD > Tampilkan. Pilih baris
+   untuk detail, cetak ulang, perubahan, VOID atau audit. Setelah Ubah,
+   periksa seluruh isian sebelum menyimpan dengan kata sandi admin.
+   Perubahan tetap masuk tanggal asli. VOID tidak mengembalikan dana
+   atau membatalkan layanan Mitra. Salinan memakai pengaturan toko saat ini.
+   Laba kotor belum dikurangi biaya bank dan operasional.
+6. Data awal kosong. Riwayat Excel tetap di arsip Excel terpisah.
+   Jangan membuka dua aplikasi bersamaan. Data dan pengaturan tersimpan
+   per akun Windows di %LOCALAPPDATA%\AmartaPPOB\kasir.sqlite
+   Backup setiap akhir hari ke media terpisah dengan nama baru.
+   Untuk pemulihan, tutup aplikasi, simpan salinan database lama, kemudian
+   salin backup ke folder data dengan nama kasir.sqlite. Verifikasi laporan.
+   Batasi akses akun Windows dan backup. Database tidak dienkripsi.
+   Gunakan akun Windows terpisah untuk latihan agar laporan tetap bersih.
+
+CONTOH UJI
+Pulsa, Pulsa 50.000, Mitra 48750, Jual 50000, Admin 2000, Qty 1.
+Cash 55000. Total 52000, kembali 3000, laba kotor 3250.
+Periksa struk tidak memuat angka modal maupun laba.
+
+SOURCE
+Python 3.11 x64 + Tkinter + SQLite. Instal pywin32 untuk cetak.
+python kasir.py
+python test_kasir.py
+Untuk membuat ulang paket dengan PyInstaller:
+python -m PyInstaller --onedir --windowed --name AmartaPPOB kasir.py
