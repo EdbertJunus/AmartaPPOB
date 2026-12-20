@@ -10,7 +10,7 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=[],
+    excludes=['numpy','PIL','lxml','pandas','matplotlib'],
     noarchive=False,
 )
 pyz = PYZ(a.pure)

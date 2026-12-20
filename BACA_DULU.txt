@@ -36,9 +36,23 @@ Pulsa, Pulsa 50.000, Mitra 48750, Jual 50000, Admin 2000, Qty 1.
 Cash 55000. Total 52000, kembali 3000, laba kotor 3250.
 Periksa struk tidak memuat angka modal maupun laba.
 
+EKSPOR EXCEL
+Riwayat & laporan > Ekspor Excel. Kedua tanggal mengikuti tanggal Riwayat.
+Pilih hari, bulan, dan tahun awal serta akhir. Klik Simpan Excel dan pilih
+lokasi. Contoh 20 Des 2026 sampai 20 Des 2026 mencakup satu hari penuh.
+17 Des 2026 sampai 21 Des 2026 mencakup kelima hari, termasuk 21 Des.
+Tidak perlu instal Excel untuk membuat laporan.
+- Ringkasan menghitung nilai PAID dan jumlah VOID menurut tanggal transaksi.
+- Riwayat memuat satu baris per struk, termasuk referensi dan catatan.
+- Detail item memuat satu baris per layanan pada struk.
+Laporan berisi data terakhir saat ekspor. Filter Status ke PAID jika
+menjumlahkan sendiri. File dapat memuat nomor pelanggan, modal dan laba.
+Simpan di lokasi terbatas. Ekspor tidak menggantikan backup database.
+
 SOURCE
-Python 3.11 x64 + Tkinter + SQLite. Instal pywin32 untuk cetak.
-python kasir.py
+Gunakan Python 3.11 x64 dan Tkinter.
+python -m pip install -r requirements.txt
 python test_kasir.py
-Untuk membuat ulang paket dengan PyInstaller:
-python -m PyInstaller --onedir --windowed --name AmartaPPOB kasir.py
+python test_export.py
+python kasir.py
+python -m PyInstaller AmartaPPOB.spec

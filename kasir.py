@@ -2,6 +2,7 @@
 import datetime as dt
 import hashlib, hmac, json, os, re, sqlite3, sys, textwrap
 from pathlib import Path
+from excel_export import export_history
 import tkinter as tk
 from tkinter import ttk, messagebox as msg, simpledialog, filedialog
 
@@ -85,10 +86,17 @@ class Ledger:
             self.db.execute('insert into audit values(?,?,?,?)',(ident,now,'VOID' if void else 'UPDATE' if old else 'CREATE',blob))
         return record
 
+    def between(self,start,end):
+        if end < start:
+            raise ValueError('Tanggal akhir tidak boleh sebelum tanggal awal.')
+        rows = self.db.execute(
+            'select data from sales where stamp>=? and stamp<? order by stamp desc,id desc',
+            (start.isoformat(),end.isoformat()+'T'))
+        return (json.loads(row[0]) for row in rows)
+
     def day(self,date):
-        dt.date.fromisoformat(date)
-        return [json.loads(r[0]) for r in self.db.execute(
-            'select data from sales where stamp>=? and stamp<? order by stamp desc,id desc',(date,date+'Z'))]
+        day = dt.date.fromisoformat(date)
+        return list(self.between(day,day))
 
 def report(rows,date):
     paid=[r for r in rows if r['status']=='PAID']
@@ -231,6 +239,7 @@ class App:
         button(nav,'Tampilkan',self.reload)
         button(nav,'Hari ini',self.today)
         button(nav,'Laporan harian',self.summary)
+        button(nav,'Ekspor Excel',self.export_dialog)
         button(nav,'Audit',self.audit)
         bottom=ttk.Frame(hist)
         bottom.pack(side='bottom',fill='x')
@@ -348,6 +357,69 @@ class App:
         box.configure(state='disabled')
         win.grab_set()
 
+    def export_dialog(self):
+        try:
+            initial = dt.date.fromisoformat(self.date.get())
+        except ValueError:
+            initial = dt.date.today()
+        win = tk.Toplevel(self.root)
+        win.title('Ekspor riwayat ke Excel')
+        win.resizable(False,False)
+        win.transient(self.root)
+        win.grab_set()
+        body = ttk.Frame(win,padding=16)
+        body.pack()
+        months = 'Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des'.split()
+        dates = []
+        for title in ('Tanggal awal','Tanggal akhir'):
+            line = bar(body)
+            ttk.Label(line,text=title,width=16).pack(side='left')
+            fields = []
+            for values,idx,width in [(range(1,32),initial.day-1,4),(months,initial.month-1,6),
+                                     (range(min(2000,initial.year),max(initial.year,dt.date.today().year)+11),
+                                      initial.year-min(2000,initial.year),7)]:
+                field = ttk.Combobox(line,values=list(values),width=width,state='readonly')
+                field.current(idx)
+                field.pack(side='left',padx=3)
+                fields.append(field)
+            dates.append(fields)
+        ttk.Label(body,text='Kedua tanggal termasuk dalam laporan.').pack(anchor='w',pady=8)
+
+        def save_excel():
+            try:
+                start,end = [dt.date(int(y.get()),m.current()+1,int(d.get())) for d,m,y in dates]
+            except ValueError:
+                msg.showerror('Tanggal tidak valid','Periksa jumlah hari pada bulan yang dipilih.',parent=win)
+                return
+            if end < start:
+                msg.showerror('Rentang tidak valid','Tanggal akhir harus sama atau setelah tanggal awal.',parent=win)
+                return
+            import itertools
+            rows = self.ledger.between(start,end)
+            first = next(rows,None)
+            if first is None:
+                msg.showinfo('Riwayat','Tidak ada transaksi pada periode ini.',parent=win)
+                return
+            path = filedialog.asksaveasfilename(parent=win,defaultextension='.xlsx',
+                    filetypes=[('Excel','*.xlsx')],initialfile=f'Riwayat_{start}_{end}.xlsx')
+            if not path: return
+            win.configure(cursor='watch')
+            win.update_idletasks()
+            try:
+                count = export_history(path,itertools.chain([first],rows),start,end)
+            except (ValueError,OSError) as exc:
+                msg.showerror('Ekspor gagal',f'Periksa lokasi dan tutup file jika terbuka di Excel.\n{exc}',parent=win)
+                return
+            finally:
+                win.configure(cursor='')
+            win.destroy()
+            msg.showinfo('Ekspor selesai',f'{count} transaksi tersimpan.\n{path}')
+
+        actions = bar(body)
+        button(actions,'Simpan Excel',save_excel)
+        button(actions,'Batal',win.destroy)
+        win.bind('<Escape>',lambda event:win.destroy())
+
     def summary(self):
         self.reload()
         self.popup('Laporan',report(self.rows.values(),self.date.get()),True)
@@ -443,6 +515,14 @@ if __name__=='__main__':
     ledger=Ledger(':memory:' if test else folder/'kasir.sqlite')
     app=App(root,ledger)
     if test:
+        if '--test-export' in sys.argv:
+            import tempfile
+            with tempfile.TemporaryDirectory() as folder_test:
+                sample = order([['Pulsa','Uji',100,200,0,1]],'Cash','200','Uji','','','')
+                saved = ledger.save(sample)
+                today = dt.date.fromisoformat(saved['stamp'][:10])
+                export_history(Path(folder_test)/'sample.xlsx',[saved],today,today)
+            sys.exit(0)
         root.update_idletasks()
         import time
         time.sleep(4)
